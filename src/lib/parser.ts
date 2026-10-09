@@ -22,8 +22,7 @@ export function parseFiles(fileList: File[], onParsed: (parsed: ParsedDemo) => v
 			worker.onmessage = (event) => {
 				onParsed({
 					name: file!.name,
-					ids: event.data,
-					urls: []
+					ids: event.data
 				});
 	
 				file = files.pop();

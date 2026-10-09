@@ -5,9 +5,12 @@
 	let dropping = $state(false);
 	let files: File[] = $state([]);
 	let parsed = $state(0);
-
+	
 	let steamApiInfoOpen = $state(false);
 	let steamApiKey = $state("");
+
+	let view = $state(localStorage.getItem("demo-view") || "per-demo");
+	$effect(() => localStorage.setItem("demo-view", view));
 
 	function setFiles(list?: FileList | null) {
 		if (!list) return;
@@ -61,6 +64,18 @@
 			parsed++;
 		}).then(() => parsing = false);
 	}
+
+	function getIds(demos: ParsedDemo[]) {
+		const ids = new Set<string>();
+		for (const demo of demos) {
+			if (!demo.ids) continue;
+			for (const id of demo.ids) {
+				ids.add(id);
+			}
+		}
+
+		return ids;
+	}
 </script>
 
 <Modal bind:open={steamApiInfoOpen}>
@@ -86,26 +101,30 @@
 	</div>
 </Modal>
 
+{#snippet demoId(id: string)}
+	{#if steamApiKey}
+		<a href="https://api.steampowered.com/ISteamRemoteStorage/GetUGCFileDetails/v1/?key={steamApiKey}&appid=440&ugcid={id}"
+			class="underline block" target="_blank">
+			{id}
+		</a>
+	{:else}
+		<div>{id}</div>
+	{/if}
+{/snippet}
+
 {#snippet demoDisplay(demo: ParsedDemo)}
 	<div class="border-white border rounded-2xl overflow-hidden">
 		<div class="border-b px-2 {demo.ids ? "bg-slate-700" : "bg-red-900"}">
 			{ demo.name }
 		</div>
-		<div class="px-2 py-2 flex flex-col">
+		<div class="px-2 py-2">
 			{#if !demo.ids}
 				Failed to parse demo.
 			{:else if demo.ids.length === 0}
 				No decals found.
 			{:else}
 				{#each demo.ids as id}
-					{#if steamApiKey}
-						<a href="https://api.steampowered.com/ISteamRemoteStorage/GetUGCFileDetails/v1/?key={steamApiKey}&appid=440&ugcid={id}"
-							class="underline" target="_blank">
-							{id}
-						</a>
-					{:else}
-						<div>{id}</div>
-					{/if}
+					{@render demoId(id)}
 				{/each}
 			{/if}
 		</div>
@@ -141,12 +160,16 @@
 			<input id="apikey" type="password" bind:value={steamApiKey}
 				class="flex-grow border-b border-gray-400 outline-none" />
 		</div>
-		<div>
+		<div class="flex gap-2">
 			<button disabled={files.length === 0}
 				class="bg-slate-700 rounded-lg px-2 py-1"
 				onclick={() => startParse()}>
 				Extract Decal Ids
 			</button>
+			<select bind:value={view}>
+				<option value="per-demo">Show decals per demo</option>
+				<option value="ids">Just show ids</option>
+			</select>
 		</div>
 		{#if parsing || output.length > 0}
 			<div class="bg-slate-800 rounded-2xl border-white border p-2 mt-2 flex flex-col gap-2">
@@ -156,11 +179,26 @@
 						<progress max={files.length} value={parsed}></progress>
 					</div>
 				{/if}
-				<div class="grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))">
-					{#each output as demo}
-						{@render demoDisplay(demo)}
-					{/each}
-				</div>
+				{#if view === "per-demo"}
+					<div class="grid gap-2" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr))">
+						{#each output as demo}
+							{@render demoDisplay(demo)}
+						{/each}
+					</div>
+				{:else}
+					{@const ids = getIds(output)}
+					<div>
+						{#if ids.size === 0}
+							{#if !parsing}
+								No decals found.
+							{/if}
+						{:else}
+							{#each ids as id}
+								{@render demoId(id)}
+							{/each}
+						{/if}
+					</div>
+				{/if}
 			</div>
 		{/if}
 	</div>

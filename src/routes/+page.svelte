@@ -207,26 +207,44 @@
 			</button>
 			<Toggle class="cursor-pointer" bind:checked={useTfview} onchange={onUseTFViewChange} />
 		</div>
-		<div class="flex gap-2" class:opacity-50={useTfview} class:pointer-events-none={useTfview}>
-			<label for="apikey">
-				Steam API Key (optional)
-			</label>
-			<button onclick={() => apiInfoOpen = true}
-				class="bg-slate-700 w-6 rounded-lg">
-				?
-			</button>
-			<input id="apikey" type="password" bind:value={steamApiKey}
-				class="flex-grow border-b border-gray-400 outline-none" />
-		</div>
+		{#if !useTfview}
+			<div class="flex gap-2">
+				<label for="apikey">
+					Steam API Key (optional)
+				</label>
+				<button onclick={() => apiInfoOpen = true}
+					class="bg-slate-700 w-6 rounded-lg">
+					?
+				</button>
+				<input id="apikey" type="password" bind:value={steamApiKey}
+					class="flex-grow border-b border-gray-400 outline-none" />
+			</div>
+		{/if}
 		<div class="flex gap-2">
 			<button disabled={files.length === 0}
 				class="bg-slate-700 rounded-lg px-2 py-1"
 				onclick={() => startParse()}>
-				Extract Decal Ids
+				{#if useTfview}
+					Extract Decals
+				{:else}
+					Extract Decal Ids
+				{/if}
 			</button>
 			<select bind:value={view}>
-				<option value="per-demo">Show decals per demo</option>
-				<option value="ids">Just show ids</option>
+				<option value="per-demo">
+					{#if useTfview}
+						Show decals per demo
+					{:else}
+						Show decal ids per demo
+					{/if}
+				</option>
+				<option value="ids">
+					{#if useTfview}
+						Just show decals
+					{:else}
+						Just show decal ids
+					{/if}
+				</option>
 			</select>
 		</div>
 		{#if parsing || output.length > 0}
